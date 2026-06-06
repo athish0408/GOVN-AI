@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Government Grievances Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@300;400;500;600;700&family=Noto+Sans+Malayalam:wght@300;400;500;600;700&family=Noto+Sans+Kannada:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+    
+    <!-- Leaflet Maps CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet Maps JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <!-- Leaflet MarkerCluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-storage-compat.js"></script>
+    <script src="firebase-config.js"></script>
+
+    <!-- html2pdf for Export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Exif.js for photo location -->
+    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="modules/notifications/notifications.css">
+    <link rel="stylesheet" href="modules/settings/settings.css">
+</head>
+
+<body>
+
+    <!-- Background Elements -->
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
+    <div class="bg-shape shape-3"></div>
+
+    <!-- Top Navigation -->
+    <header id="main-nav">
+        <div class="logo">
+            <span class="material-icons-outlined">account_balance</span>
+            <span>Government Grievances</span>
+        </div>
+        <div class="nav-actions">
+            <!-- Theme Toggle -->
+            <button id="btn-theme-toggle" class="btn-icon" title="Toggle Theme" style="margin-right: 10px;">
+                <span id="theme-icon" class="material-icons-outlined">dark_mode</span>
+            </button>
+            <div style="position: relative; display: inline-flex; align-items: center; margin-right: 10px;">
+                <span class="material-icons-outlined" style="font-size: 16px; position: absolute; left: 8px; color: var(--text-muted); pointer-events: none;">translate</span>
+                <select id="btn-lang-toggle" class="glass-select"
+                    style="border-radius: 20px; padding: 4px 20px 4px 28px; font-size: 12px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: var(--text); font-weight: bold; cursor: pointer; appearance: none; -webkit-appearance: none; outline: none; border-color: rgba(255, 255, 255, 0.15);">
+                    <option value="en" selected>English</option>
+                    <option value="ta">Tamil</option>
+                    <option value="hi">Hindi</option>
+                    <option value="ml">Malayalam</option>
+                    <option value="kn">Kannada</option>
+                    <option value="te">Telugu</option>
+                    <option value="mr">Marathi</option>
+                    <option value="gu">Gujarati</option>
+                    <option value="bn">Bengali</option>
+                    <option value="pa">Punjabi</option>
+                    <option value="ur">Urdu</option>
+                    <option value="or">Odia</option>
+                    <option value="as">Assamese</option>
+                </select>
+                <span class="material-icons-outlined" style="font-size: 14px; position: absolute; right: 4px; color: var(--text-muted); pointer-events: none;">expand_more</span>
+            </div>
+            <span id="user-greeting" class="greeting hidden"></span>
+            <div style="position:relative; display:inline-flex; align-items:center;">
+                <button id="btn-notifications" class="btn-icon hidden" title="Notifications">
+                    <span class="material-icons-outlined">notifications</span>
+                    <span class="badge-dot hidden" id="notif-dot"></span>
+                </button>
+                <div id="notif-dropdown" class="glass-panel hidden" style="position:absolute; right:0; top:40px; width:280px; z-index:1000; padding:12px; display:flex; flex-direction:column; gap:8px;">
+                    <h4 style="margin:0; font-size:14px; border-bottom:1px solid var(--border); padding-bottom:8px;">Notifications</h4>
+                    <div id="notif-list" style="max-height:250px; overflow-y:auto; font-size:12px; color:var(--text-muted); display:flex; flex-direction:column; gap:8px;">
+                        No new notifications right now.
+                    </div>
+                </div>
+            </div>
+            <button id="btn-logout" class="btn-icon hidden" title="Logout"><span
+                    class="material-icons-outlined">logout</span></button>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <main id="app-container">
+
+        <!-- Emergency Alert Banner -->
+        <div id="emergency-banner" class="emergency-banner hidden">
+            <span class="material-icons-outlined pulsing-icon">warning</span>
+            <span>Ã°Å¸Å¡Â¨ <strong id="emergency-count">0</strong> Critical complaints need immediate attention!</span>
+            <button id="close-emergency" class="btn-icon" style="margin-left: auto; color: white;"><span class="material-icons-outlined">close</span></button>
+        </div>
+
+        <!-- ================= LOGIN SECTION ================= -->
+        <section id="sec-login" class="page-section active">
+            <div class="login-card glass-panel">
+                <div class="login-header">
+                    <span class="material-icons-outlined main-icon glow-icon">account_balance</span>
+                    <h1 class="login-title-i18n">Welcome to Portal</h1>
+                    <p class="login-sub-i18n">Government Grievance Management</p>
+                </div>
+
+
+
+                <div class="role-toggle" id="role-toggle-container">
+                    <button type="button" class="toggle-btn active" data-role="user">User</button>
+                    <button type="button" class="toggle-btn" data-role="worker">Worker</button>
+                    <button type="button" class="toggle-btn" data-role="admin">Admin</button>
+                </div>
+
+                <form id="login-form">
+                    <div class="input-group">
+                        <span class="material-icons-outlined">person</span>
+                        <input type="text" id="login-username" placeholder="Username" required>
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons-outlined">lock</span>
+                        <input type="password" id="login-password" placeholder="Password" required>
+                    </div>
+
+                    <div class="login-options" style="display:flex; justify-content:space-between; margin-bottom:16px; align-items:center;">
+                        <label class="checkbox-label" style="display:flex; align-items:center; gap:8px;">
+                            <input type="checkbox" id="login-remember"> Remember me
+                        </label>
+                        <div id="login-links" style="display:flex; gap:8px; align-items:center;">
+                            <a href="#" id="link-to-signup" class="forgot-link" style="color: var(--primary); font-weight: bold; text-decoration:none;">Register / Sign Up</a>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary glow-btn full-width">
+                        <span>Secure Login</span>
+                        <span class="material-icons-outlined">arrow_forward</span>
+                    </button>
+                </form>
+
+                <form id="signup-form" class="hidden">
+                    <div class="input-group">
+                        <span class="material-icons-outlined">badge</span>
+                        <input type="text" id="signup-name" placeholder="Full Name" required>
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons-outlined">account_circle</span>
+                        <input type="text" id="signup-username" placeholder="Choose Username" required>
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons-outlined">email</span>
+                        <input type="email" id="signup-email" placeholder="Email Address" required>
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons-outlined">phone</span>
+                        <input type="tel" id="signup-phone" placeholder="Phone Number (10 digits)" required>
+                    </div>
+                    <div class="input-group">
+                        <span class="material-icons-outlined">lock</span>
+                        <input type="password" id="signup-password" placeholder="Create Password" required>
+                    </div>
+                    
+                    <div style="display:flex; gap:16px;">
+                        <div class="input-group" style="flex:1; margin-bottom:16px;">
+                            <span class="material-icons-outlined">map</span>
+                            <select id="signup-state" class="glass-select full-width" style="background:transparent; border:none; padding:10px 0;" required>
+                                <option value="" disabled selected>Select State</option>
+                                <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                                <option value="Assam">Assam</option>
+                                <option value="Bihar">Bihar</option>
+                                <option value="Chhattisgarh">Chhattisgarh</option>
+                                <option value="Goa">Goa</option>
+                                <option value="Gujarat">Gujarat</option>
+                                <option value="Haryana">Haryana</option>
+                                <option value="Himachal Pradesh">Himachal Pradesh</option>
+                                <option value="Jharkhand">Jharkhand</option>
+                                <option value="Karnataka">Karnataka</option>
+                                <option value="Kerala">Kerala</option>
+                                <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                <option value="Maharashtra">Maharashtra</option>
+                                <option value="Manipur">Manipur</option>
+                                <option value="Meghalaya">Meghalaya</option>
+                                <option value="Mizoram">Mizoram</option>
+                                <option value="Nagaland">Nagaland</option>
+                                <option value="Odisha">Odisha</option>
+                                <option value="Punjab">Punjab</option>
+                                <option value="Rajasthan">Rajasthan</option>
+                                <option value="Sikkim">Sikkim</option>
+                                <option value="Tamil Nadu">Tamil Nadu</option>
+                                <option value="Telangana">Telangana</option>
+                                <option value="Tripura">Tripura</option>
+                                <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                <option value="Uttarakhand">Uttarakhand</option>
+                                <option value="West Bengal">West Bengal</option>
+                                <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                                <option value="Chandigarh">Chandigarh</option>
+                                <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli</option>
+                                <option value="Delhi">Delhi</option>
+                                <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                                <option value="Ladakh">Ladakh</option>
+                                <option value="Lakshadweep">Lakshadweep</option>
+                                <option value="Puducherry">Puducherry</option>
+                            </select>
+                        </div>
+                        <div class="input-group" style="flex:1; margin-bottom:16px;">
+                            <span class="material-icons-outlined">pin_drop</span>
+                            <input type="text" id="signup-pincode" placeholder="Pincode (6 digits)" required>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group" style="margin-bottom:16px;">
+                        <span class="material-icons-outlined">home</span>
+                        <input type="text" id="signup-address" placeholder="Full Address" required>
+                    </div>
+                    
+                    <div class="input-group" style="justify-content: flex-start; gap: 16px; padding: 14px 16px; margin-bottom:24px;">
+                        <span class="material-icons-outlined">wc</span>
+                        <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                            <input type="radio" name="signup-gender" value="Male" required style="width:16px; height:16px; accent-color:var(--primary);"> Male
+                        </label>
+                        <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                            <input type="radio" name="signup-gender" value="Female" required style="width:16px; height:16px; accent-color:var(--primary);"> Female
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-primary glow-btn full-width">
+                        <span>Create Account</span>
+                        <span class="material-icons-outlined">person_add</span>
+                    </button>
+                    
+                    <div style="text-align:center; margin-top:16px;">
+                        <span class="text-muted" id="text-already-acc">Already have an account?</span> 
+                        <a href="#" id="link-to-login" style="color:var(--primary); font-weight:bold; text-decoration:none;">Login</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Removed Admin Portals Sections as per user request -->
+
+        <!-- ================= USER DASHBOARD ================= -->
+        <section id="sec-user" class="page-section hidden">
+            <div class="dashboard-layout">
+                <aside class="sidebar glass-panel">
+                    <nav>
+                        <button class="nav-item active" data-target="user-submit">
+                            <span class="material-icons-outlined">add_circle</span> <span data-i18n="nav_submit">Submit Complaint</span>
+                        </button>
+                        <button class="nav-item" data-target="user-track">
+                            <span class="material-icons-outlined">timeline</span> <span data-i18n="nav_track">Track Status</span>
+                        </button>
+
+                        <button class="nav-item" data-target="user-notifications">
+                            <span class="material-icons-outlined">notifications</span> <span data-i18n="nav_notifications">Notifications</span>
+                        </button>
+                        <button class="nav-item" data-target="user-profile">
+                            <span class="material-icons-outlined">manage_accounts</span> <span data-i18n="nav_profile">Profile</span>
+                        </button>
+                        <button class="nav-item" data-target="user-help">
+                            <span class="material-icons-outlined">help_outline</span> <span data-i18n="nav_help">Help</span>
+                        </button>
+                        <button class="nav-item" data-target="user-govt-services">
+                            <span class="material-icons-outlined">account_balance</span> <span data-i18n="nav_govt_services">Govt Services</span>
+                        </button>
+                        <button class="nav-item" data-target="user-settings">
+                            <span class="material-icons-outlined">settings</span> <span data-i18n="nav_settings">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <div class="main-content">                    <!-- Submit Complaint View -->
+                    <div id="user-submit" class="view-panel active">
+                        <h2 data-i18n="title_submit">Register a Grievance</h2>
+                        <div class="form-card glass-panel">
+                            <form id="complaint-form">
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">corporate_fare</span>
+                                    <select id="complaint-department" class="glass-select full-width"
+                                        style="background:transparent; border:none; padding:14px 0;">
+                                        <option value="" disabled selected data-i18n="select_dept">Select Department</option>
+                                        <option value="Public Department" data-i18n="dept_pw">Public Department</option>
+                                        <option value="Water Department" data-i18n="dept_water">Water Department</option>
+                                        <option value="Electricity Department" data-i18n="dept_elec">Electricity Department</option>
+                                        <option value="Municipal Department" data-i18n="dept_muni">Municipal Department</option>
+                                        <option value="Police Department" data-i18n="dept_police">Police Department</option>
+                                        <option value="Other" data-i18n="dept_other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="input-group hidden" id="custom-dept-group" style="margin-top: -8px; margin-bottom: 16px;">
+                                    <span class="material-icons-outlined">domain</span>
+                                    <input type="text" id="custom-department" class="glass-input full-width" placeholder="Enter custom department name" style="border: none; background: transparent; padding: 14px 0;">
+                                </div>
+                                <div id="validation-error" class="text-danger hidden" style="margin-bottom: 16px; font-size: 0.9rem; text-align: center; background: rgba(239, 68, 68, 0.1); padding: 8px; border-radius: 8px; border: 1px solid rgba(239,68,68,0.3);"></div>
+
+                                <div class="input-group" style="flex-direction: column; align-items: stretch; padding: 16px;">
+                                    <div style="display: flex; align-items: center; margin-bottom: 12px;">
+                                        <span class="material-icons-outlined">location_on</span>
+                                        <span style="flex: 1; color: var(--text-muted);">Pinpoint Incident Location</span>
+                                        <button type="button" id="btn-auto-locate" class="btn-secondary" style="padding: 4px 12px; font-size: 0.8rem;">
+                                            <span class="material-icons-outlined" style="font-size: 14px; margin: 0;">my_location</span> <span>Auto Detect</span>
+                                        </button>
+                                    </div>
+                                    <input type="text" id="complaint-location" class="glass-input" placeholder="Enter Location" data-i18n="enter_loc" style="margin-bottom: 12px; width: 100%; box-sizing: border-box;" required>
+                                    <div id="submit-map" style="height: 200px; width: 100%; border-radius: 8px; z-index: 1;"></div>
+                                    <input type="hidden" id="complaint-lat">
+                                    <input type="hidden" id="complaint-lng">
+                                </div>
+
+                                <div class="input-group textarea-group">
+                                    <textarea id="complaint-text" rows="5"
+                                        placeholder="Describe the issue... (e.g., The street light is broken)" data-i18n="desc_issue"
+                                        required></textarea>
+                                    <div class="mic-container">
+                                        <button type="button" id="btn-mic" class="btn-icon" title="Use Voice Input">
+                                            <span class="material-icons-outlined">mic</span>
+                                        </button>
+                                        <select id="lang-select" class="glass-select">
+                                            <option value="en-US" data-i18n="lang_en">English</option>
+                                            <option value="ta-IN" data-i18n="lang_ta">Tamil (Ã Â®Â¤Ã Â®Â®Ã Â®Â¿Ã Â®Â´Ã Â¯Â)</option>
+                                            <option value="hi-IN" data-i18n="lang_hi">Hindi (Ã Â¤Â¹Ã Â¤Â¿Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¦Ã Â¥â‚¬)</option>
+                                            <option value="ml-IN" data-i18n="lang_ml">Malayalam (Ã Â´Â®Ã Â´Â²Ã Â´Â¯Ã Â´Â¾Ã Â´Â³Ã Â´â€š)</option>
+                                            <option value="kn-IN" data-i18n="lang_kn">Kannada (Ã Â²â€¢Ã Â²Â¨Ã Â³ÂÃ Â²Â¨Ã Â²Â¡)</option>
+                                            <option value="te-IN" data-i18n="lang_te">Telugu (Ã Â°Â¤Ã Â±â€ Ã Â°Â²Ã Â±ÂÃ Â°â€”Ã Â±Â)</option>
+                                            <option value="mr-IN" data-i18n="lang_mr">Marathi (Ã Â¤Â®Ã Â¤Â°Ã Â¤Â¾Ã Â¤Â Ã Â¥â‚¬)</option>
+                                            <option value="gu-IN" data-i18n="lang_gu">Gujarati (Ã Âªâ€”Ã Â«ÂÃ ÂªÅ“Ã ÂªÂ°Ã ÂªÂ¾Ã ÂªÂ¤Ã Â«â‚¬)</option>
+                                            <option value="bn-IN" data-i18n="lang_bn">Bengali (Ã Â¦Â¬Ã Â¦Â¾Ã Â¦â€šÃ Â¦Â²Ã Â¦Â¾)</option>
+                                            <option value="pa-IN" data-i18n="lang_pa">Punjabi (Ã Â¨ÂªÃ Â©Â°Ã Â¨Å“Ã Â¨Â¾Ã Â¨Â¬Ã Â©â‚¬)</option>
+                                            <option value="ur-IN" data-i18n="lang_ur">Urdu (Ã˜Â§Ã˜Â±Ã˜Â¯Ã™Ë†)</option>
+                                            <option value="or-IN" data-i18n="lang_or">Odia (Ã Â¬â€œÃ Â¬Â¡Ã Â¬Â¼Ã Â¬Â¿Ã Â¬â€ )</option>
+                                            <option value="as-IN" data-i18n="lang_as">Assamese (Ã Â¦â€¦Ã ÂªÂ¸Ã ÂªÂ®Ã Â§â‚¬Ã Â¦Â¯Ã Â¦Â¼Ã Â¦Â¾)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="upload-container">
+                                    <div class="upload-group">
+                                        <label class="upload-btn">
+                                            <span class="material-icons-outlined">image</span> <span>Image</span>
+                                            <input type="file" id="complaint-image" accept="image/*" hidden>
+                                        </label>
+                                        <span id="upload-status-img" class="text-muted">No image</span>
+                                    </div>
+                                    <div class="upload-group">
+                                        <label class="upload-btn">
+                                            <span class="material-icons-outlined">videocam</span> <span>Video</span>
+                                            <input type="file" id="complaint-video" accept="video/*" hidden>
+                                        </label>
+                                        <span id="upload-status-vid" class="text-muted">No video</span>
+                                    </div>
+                                </div>
+
+                                <div class="input-group">
+                                    <span class="material-icons-outlined text-danger">priority_high</span>
+                                    <select id="complaint-priority" class="glass-select full-width" style="background:transparent; border:none; padding:14px 0;" required>
+                                        <option value="" disabled selected data-i18n="select_priority">Select Priority</option>
+                                        <option value="Low" data-i18n="priority_low">Low</option>
+                                        <option value="High" data-i18n="priority_high">High</option>
+                                        <option value="Urgent" data-i18n="priority_urgent">Urgent</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn-primary glow-btn full-width" id="btn-submit-complaint">
+                                    <span class="material-icons-outlined">send</span>
+                                    <span data-i18n="btn_submit">Submit Complaint</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Track Complaint View -->
+                    <div id="user-track" class="view-panel hidden">
+                        <h2>Track Your Complaints</h2>
+                        <div class="search-bar">
+                            <input type="text" id="track-id-input" placeholder="Enter Complaint ID (e.g. CMP-2026-0001)"
+                                class="glass-input">
+                            <button id="btn-track-search" class="btn-primary">Track</button>
+                        </div>
+                        <div id="user-complaints-list" class="cards-grid"></div>
+                    </div>
+
+
+
+                    <!-- Profile View -->
+                    <div id="user-profile" class="view-panel hidden">
+                        <h2>Profile Details</h2>
+                        <div class="form-card glass-panel">
+                            <form id="profile-form">
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">badge</span>
+                                    <input type="text" id="profile-name" placeholder="Full Name" required disabled>
+                                </div>
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">email</span>
+                                    <input type="email" id="profile-email" placeholder="Email Address" required disabled>
+                                </div>
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">phone</span>
+                                    <input type="tel" id="profile-phone" placeholder="Phone Number" required disabled>
+                                </div>
+                                <div style="display:flex; gap:16px;">
+                                    <div class="input-group" style="flex:1;">
+                                        <span class="material-icons-outlined">map</span>
+                                        <select id="profile-state" class="glass-select full-width" style="background:transparent; border:none; padding:14px 0;" required disabled>
+                                            <option value="" disabled selected>Select State</option>
+                                            <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                            <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                                            <option value="Assam">Assam</option>
+                                            <option value="Bihar">Bihar</option>
+                                            <option value="Chhattisgarh">Chhattisgarh</option>
+                                            <option value="Goa">Goa</option>
+                                            <option value="Gujarat">Gujarat</option>
+                                            <option value="Haryana">Haryana</option>
+                                            <option value="Himachal Pradesh">Himachal Pradesh</option>
+                                            <option value="Jharkhand">Jharkhand</option>
+                                            <option value="Karnataka">Karnataka</option>
+                                            <option value="Kerala">Kerala</option>
+                                            <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                            <option value="Maharashtra">Maharashtra</option>
+                                            <option value="Manipur">Manipur</option>
+                                            <option value="Meghalaya">Meghalaya</option>
+                                            <option value="Mizoram">Mizoram</option>
+                                            <option value="Nagaland">Nagaland</option>
+                                            <option value="Odisha">Odisha</option>
+                                            <option value="Punjab">Punjab</option>
+                                            <option value="Rajasthan">Rajasthan</option>
+                                            <option value="Sikkim">Sikkim</option>
+                                            <option value="Tamil Nadu">Tamil Nadu</option>
+                                            <option value="Telangana">Telangana</option>
+                                            <option value="Tripura">Tripura</option>
+                                            <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                            <option value="Uttarakhand">Uttarakhand</option>
+                                            <option value="West Bengal">West Bengal</option>
+                                            <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                                            <option value="Chandigarh">Chandigarh</option>
+                                            <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli</option>
+                                            <option value="Delhi">Delhi</option>
+                                            <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                                            <option value="Ladakh">Ladakh</option>
+                                            <option value="Lakshadweep">Lakshadweep</option>
+                                            <option value="Puducherry">Puducherry</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group" style="flex:1;">
+                                        <span class="material-icons-outlined">pin_drop</span>
+                                        <input type="text" id="profile-pincode" placeholder="Pincode" required disabled>
+                                    </div>
+                                </div>
+                                <div class="input-group" style="justify-content: flex-start; gap: 16px; padding: 14px 16px;">
+                                    <span class="material-icons-outlined">wc</span>
+                                    <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                        <input type="radio" name="profile-gender" value="Male" required style="width:16px; height:16px; accent-color:var(--primary);" disabled> Male
+                                    </label>
+                                    <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                        <input type="radio" name="profile-gender" value="Female" required style="width:16px; height:16px; accent-color:var(--primary);" disabled> Female
+                                    </label>
+                                </div>
+                                <div class="location-group">
+                                    <div class="input-group" style="flex:1; margin-bottom:0;">
+                                        <span class="material-icons-outlined">location_on</span>
+                                        <input type="text" id="profile-address" placeholder="Residential Address" disabled>
+                                    </div>
+                                    <button type="button" id="btn-detect-loc" class="btn-secondary hidden"><span
+                                            class="material-icons-outlined">my_location</span> Detect</button>
+                                </div>
+                                
+                                <div style="display:flex; gap:16px; margin-top:16px;">
+                                    <button type="button" id="btn-edit-user-profile" class="btn-secondary full-width">Edit Profile</button>
+                                    <button type="submit" id="btn-save-user-profile" class="btn-primary glow-btn full-width hidden">Save Profile</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Notifications View -->
+                    <div id="user-notifications" class="view-panel hidden">
+                        <h2>Notifications</h2>
+                        <div class="glass-panel" style="padding: 20px; min-height: 300px;">
+                            <div id="user-notifications-list" style="display: flex; flex-direction: column; gap: 10px;">
+                                <p class="text-muted">You have no new notifications.</p>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- Help / Tutorial View -->
+                    <div id="user-help" class="view-panel hidden">
+                        <h2 id="help-title" data-i18n="help_title">Help & Tutorials</h2>
+                        <div class="cards-grid">
+                            <div class="glass-panel" style="padding: 20px;">
+                                <h3><span class="material-icons-outlined text-primary" style="vertical-align: middle;">add_circle</span> <span id="help-step1-title" data-i18n="help_step1_title">Registering a Complaint</span></h3>
+                                <p class="text-muted" style="margin-top: 10px; font-size: 0.9rem;">
+                                    <span id="help-step1-desc1" data-i18n="help_step1_desc1">1. Go to "Submit Complaint".</span><br>
+                                    <span id="help-step1-desc2" data-i18n="help_step1_desc2">2. Select the concerned Department (or choose Other to type your own).</span><br>
+                                    <span id="help-step1-desc3" data-i18n="help_step1_desc3">3. Provide the location of the incident. You can use the "Auto Detect" button for accuracy.</span><br>
+                                    <span id="help-step1-desc4" data-i18n="help_step1_desc4">4. Describe the issue clearly in the text box. You can also use Voice Input.</span><br>
+                                    <span id="help-step1-desc5" data-i18n="help_step1_desc5">5. Upload any supporting photos or videos.</span><br>
+                                    <span id="help-step1-desc6" data-i18n="help_step1_desc6">6. Click "Submit Complaint".</span>
+                                </p>
+                            </div>
+                            <div class="glass-panel" style="padding: 20px;">
+                                <h3><span class="material-icons-outlined text-primary" style="vertical-align: middle;">timeline</span> <span id="help-step2-title" data-i18n="help_step2_title">Tracking Status</span></h3>
+                                <p class="text-muted" style="margin-top: 10px; font-size: 0.9rem;">
+                                    <span id="help-step2-desc1" data-i18n="help_step2_desc1">1. Navigate to "Track Status".</span><br>
+                                    <span id="help-step2-desc2" data-i18n="help_step2_desc2">2. You will see a list of all your submitted complaints.</span><br>
+                                    <span id="help-step2-desc3" data-i18n="help_step2_desc3">3. Check the progress timeline to see if a worker has been assigned or if the issue is resolved.</span><br>
+                                    <span id="help-step2-desc4" data-i18n="help_step2_desc4">4. Once assigned, you will see the worker's name and contact number.</span>
+                                </p>
+                            </div>
+                            <div class="glass-panel" style="padding: 20px;">
+                                <h3><span class="material-icons-outlined text-primary" style="vertical-align: middle;">forum</span> <span id="help-step3-title" data-i18n="help_step3_title">Contacting Support</span></h3>
+                                <p class="text-muted" style="margin-top: 10px; font-size: 0.9rem;">
+                                    <span id="help-step3-desc1" data-i18n="help_step3_desc1">1. Inside the "Track Status" tab, click the "Chat" button on any active complaint.</span><br>
+                                    <span id="help-step3-desc2" data-i18n="help_step3_desc2">2. Send real-time messages to the Admin regarding your issue.</span><br>
+                                    <span id="help-step3-desc3" data-i18n="help_step3_desc3">3. You will receive notifications when the Admin replies.</span><br>
+                                    <span id="help-step3-desc4" data-i18n="help_step3_desc4">4. For urgent issues, clearly state your emergency in the chat.</span>
+                                </p>
+                            </div>
+                            <!-- FAQ Section -->
+                            <div class="glass-panel" style="padding: 20px; grid-column: 1 / -1; margin-top: 10px;">
+                                <h3><span class="material-icons-outlined text-primary" style="vertical-align: middle;">help_outline</span> <span id="help_faq_title" data-i18n="help_faq_title">Frequently Asked Questions (FAQ)</span></h3>
+                                <div id="faq-container" style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                                    <details style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px;">
+                                        <summary style="cursor: pointer; font-weight: 500;" id="faq_q1" data-i18n="faq_q1">How long does it take to resolve a complaint?</summary>
+                                        <p class="text-muted" style="margin-top: 8px; font-size: 0.9rem;" id="faq_a1" data-i18n="faq_a1">Standard resolution time is 48 hours. Critical issues are escalated immediately.</p>
+                                    </details>
+                                    <details style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px;">
+                                        <summary style="cursor: pointer; font-weight: 500;" id="faq_q2" data-i18n="faq_q2">Can I reopen a closed complaint?</summary>
+                                        <p class="text-muted" style="margin-top: 8px; font-size: 0.9rem;" id="faq_a2" data-i18n="faq_a2">Yes, you can reopen a complaint within 15 days of resolution if you are not satisfied with the fix.</p>
+                                    </details>
+                                    <details style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px;">
+                                        <summary style="cursor: pointer; font-weight: 500;" id="faq_q3" data-i18n="faq_q3">What happens if my query is not answered?</summary>
+                                        <p class="text-muted" style="margin-top: 8px; font-size: 0.9rem;" id="faq_a3" data-i18n="faq_a3">Queries not answered within 24 hours are automatically escalated to higher authorities.</p>
+                                    </details>
+                                </div>
+                            </div>
+
+                            
+                            <div class="glass-panel" style="padding: 20px; grid-column: 1 / -1; margin-top: 20px;">
+                                <h3 id="contact_us_title"><span class="material-icons-outlined text-primary" style="vertical-align: middle;">support_agent</span> <span data-i18n="contact_us_title">Contact Us</span></h3>
+                                <p class="text-muted" style="margin-top: 10px; font-size: 0.9rem;" id="contact_us_desc" data-i18n="contact_us_desc">Have an issue? Reach out to us.</p>
+                                <form id="contact-us-form" style="margin-top: 16px;">
+                                    <div class="input-group">
+                                        <span class="material-icons-outlined">person</span>
+                                        <input type="text" id="contact-name" class="glass-input full-width" placeholder="Name" data-i18n="contact_name" required style="border: none; background: transparent; color: var(--text-main);">
+                                    </div>
+                                    <div class="input-group">
+                                        <span class="material-icons-outlined">contact_phone</span>
+                                        <input type="text" id="contact-email-phone" class="glass-input full-width" placeholder="Email / Phone" data-i18n="contact_email_phone" required style="border: none; background: transparent; color: var(--text-main);">
+                                    </div>
+                                    <div class="input-group">
+                                        <span class="material-icons-outlined">subject</span>
+                                        <input type="text" id="contact-subject" class="glass-input full-width" placeholder="Subject" data-i18n="contact_subject" required style="border: none; background: transparent; color: var(--text-main);">
+                                    </div>
+                                    <div class="input-group textarea-group" style="padding: 0; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 8px;">
+                                        <textarea id="contact-message" rows="4" class="glass-input full-width" placeholder="Message / Query" data-i18n="contact_message" required style="border: none; background: transparent; padding: 14px; width: 100%; resize: vertical; color: var(--text-main);"></textarea>
+                                    </div>
+                                    <button type="submit" id="btn_contact_submit" class="btn-primary glow-btn" style="margin-top: 12px;" data-i18n="btn_contact_submit">Submit Query</button>
+                                </form>
+                            </div>
+                            <!-- Query Tracking Table -->
+                            <div class="glass-panel" style="padding: 20px; grid-column: 1 / -1; margin-top: 20px;">
+                                <h3 id="query_tracking_title"><span class="material-icons-outlined text-primary" style="vertical-align: middle;">format_list_bulleted</span> <span data-i18n="query_tracking_title">My Queries</span></h3>
+                                <div class="table-responsive" style="margin-top: 15px;">
+                                    <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                                        <thead>
+                                            <tr style="border-bottom: 1px solid var(--border);">
+                                                <th style="padding: 8px;" data-i18n="query_date">Date</th>
+                                                <th style="padding: 8px;" data-i18n="query_subject">Subject</th>
+                                                <th style="padding: 8px;" data-i18n="query_status">Status</th>
+                                                <th style="padding: 8px;" data-i18n="query_admin_reply">Admin Reply</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="user-queries-list">
+                                            <tr><td colspan="4" class="text-muted" style="padding: 10px; text-align:center;" data-i18n="query_no_queries">No queries submitted yet.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Govt Services Hub View -->
+                    <div id="user-govt-services" class="view-panel hidden">
+                        <h2><span class="material-icons-outlined text-primary" style="vertical-align: middle; font-size: 28px;">account_balance</span> <span data-i18n="govt_services_title">Government Services & Emergency Hub</span></h2>
+                        <p class="text-muted" style="margin-top: -5px; margin-bottom: 20px;" data-i18n="govt_services_desc">Quick access to important contacts and services.</p>
+                        
+                        <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 12px; padding: 20px; margin-bottom: 25px; box-shadow: 0 8px 32px 0 rgba(239, 68, 68, 0.05);">
+                            <h3 style="color: #ef4444; margin: 0 0 15px 0; display: flex; align-items: center; gap: 10px; font-size: 1.3rem;"><span class="material-icons-outlined pulsing-icon" style="font-size: 24px; color: #ef4444;">local_police</span> <span data-i18n="emergency_numbers">Emergency Helplines</span></h3>
+                            <ul style="list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; font-size: 0.95rem;">
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Police</span>
+                                    <strong><a href="tel:100" style="color: #ef4444; text-decoration: none;">100</a> / <a href="tel:112" style="color: #ef4444; text-decoration: none;">112</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Ambulance</span>
+                                    <strong><a href="tel:108" style="color: #ef4444; text-decoration: none;">108</a> / <a href="tel:112" style="color: #ef4444; text-decoration: none;">112</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Fire Service</span>
+                                    <strong><a href="tel:101" style="color: #ef4444; text-decoration: none;">101</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Women Helpline</span>
+                                    <strong><a href="tel:1091" style="color: #ef4444; text-decoration: none;">1091</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Women Helpline (24x7)</span>
+                                    <strong><a href="tel:181" style="color: #ef4444; text-decoration: none;">181</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Child Helpline</span>
+                                    <strong><a href="tel:1098" style="color: #ef4444; text-decoration: none;">1098</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Disaster Management</span>
+                                    <strong><a href="tel:1078" style="color: #ef4444; text-decoration: none;">1078</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Road Accident Emergency</span>
+                                    <strong><a href="tel:1033" style="color: #ef4444; text-decoration: none;">1033</a></strong>
+                                </li>
+                                <li style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Cyber Crime Helpline</span>
+                                    <strong><a href="tel:1930" style="color: #ef4444; text-decoration: none;">1930</a></strong>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="glass-panel" style="padding: 20px; overflow: hidden; margin-top: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                                <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;"><span class="material-icons-outlined text-primary" style="font-size: 22px;">language</span> <span data-i18n="citizen_services_directory">Citizen Services Directory</span></h3>
+                                <div style="position: relative; display: inline-flex; align-items: center;">
+                                    <span class="material-icons-outlined" style="position: absolute; left: 10px; color: var(--text-muted); font-size: 18px; pointer-events: none;">search</span>
+                                    <input type="text" id="services-search" class="glass-input" placeholder="Search services..." style="padding-left: 32px; font-size: 13px; width: 220px; border-radius: 20px; height: 34px; background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border); outline: none;">
+                                </div>
+                            </div>
+                            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                                    <thead>
+                                        <tr style="border-bottom: 2px solid var(--border); color: var(--text-muted); font-weight: bold;">
+                                            <th style="padding: 12px 10px; width: 30%;" data-i18n="tbl_service_name">Service Name</th>
+                                            <th style="padding: 12px 10px; width: 50%;" data-i18n="tbl_service_use">Use</th>
+                                            <th style="padding: 12px 10px; width: 20%; text-align: right;" data-i18n="tbl_official_link">Official Link</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="services-table-body">
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Aadhaar Services (UIDAI)</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Update Aadhaar, download e-Aadhaar, book appointments, biometric services</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://myaadhaar.uidai.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Voter ID Portal</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">New voter registration, voter ID correction, download e-EPIC, track applications</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://voters.eci.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">DigiLocker</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Store and access government-issued digital documents</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.digilocker.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">UMANG</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Access hundreds of Central and State Government services in one place</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://web.umang.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">CPGRAMS</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Submit and track grievances against Central Government departments</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://pgportal.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">MyGov India</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Government schemes, surveys, citizen participation</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.mygov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Passport Seva</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Passport application, renewal, appointment booking</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.passportindia.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">ABHA Health ID</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Digital health records and healthcare services</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://abha.abdm.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">EPFO</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">PF balance, UAN services, pension and claims</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.epfindia.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">PM Kisan</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Farmer benefits and payment status tracking</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://pmkisan.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">National Consumer Helpline</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Consumer complaint registration and tracking</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://consumerhelpline.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">RTI Online</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">File Right to Information requests online</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://rtionline.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Income Tax e-Filing</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Tax filing, PAN services, refunds</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.incometax.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">e-Shram</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Registration for unorganized workers</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://eshram.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">India Post</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Postal services, parcel and speed post tracking</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.indiapost.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Tamil Nadu CM Helpline</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Submit and track grievances for Tamil Nadu Government</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://cmhelpline.tnega.org/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">Tamil Nadu e-Sevai</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Tamil Nadu certificates and citizen services</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.tnesevai.tn.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                        <tr style="border-bottom: 1px solid var(--border);" class="service-row">
+                                            <td style="padding: 12px 10px; font-weight: 600; color: var(--primary);">National Career Service (NCS)</td>
+                                            <td style="padding: 12px 10px; color: var(--text-muted);">Job search, career guidance, employment services</td>
+                                            <td style="padding: 12px 10px; text-align: right;"><a href="https://www.ncs.gov.in/" target="_blank" class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"><span>Visit</span> <span class="material-icons-outlined" style="font-size: 12px;">open_in_new</span></a></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Settings View -->
+                    <div id="user-settings" class="view-panel hidden">
+                        <h2 data-i18n="settings_title">Portal Settings</h2>
+                        <div class="glass-panel settings-card">
+                            <div class="settings-row">
+                                <div class="settings-info">
+                                    <label for="settings-theme-select">
+                                        <span class="material-icons-outlined">palette</span> <span data-i18n="settings_theme">Theme Mode</span>
+                                    </label>
+                                    <span class="settings-desc" data-i18n="settings_desc_theme">Customize how the portal interface looks on your screen</span>
+                                </div>
+                                <select id="settings-theme-select" class="glass-select" style="width: 160px;">
+                                    <option value="light" data-i18n="theme_light">Light Mode</option>
+                                    <option value="dark" data-i18n="theme_dark">Dark Mode</option>
+                                    <option value="system" data-i18n="theme_system">System Default</option>
+                                </select>
+                            </div>
+                            
+                            <div class="settings-row">
+                                <div class="settings-info">
+                                    <label for="settings-lang-select">
+                                        <span class="material-icons-outlined">translate</span> <span data-i18n="settings_lang">Language Selection</span>
+                                    </label>
+                                    <span class="settings-desc" data-i18n="settings_desc_lang">Choose your preferred reading and voice language</span>
+                                </div>
+                                <select id="settings-lang-select" class="glass-select" style="width: 160px;">
+                                    <option value="en" data-i18n="lang_en">English</option>
+                                    <option value="ta" data-i18n="lang_ta">Tamil (ÃƒÂ Ã‚Â®Ã‚Â¤ÃƒÂ Ã‚Â®Ã‚Â®ÃƒÂ Ã‚Â®Ã‚Â¿ÃƒÂ Ã‚Â®Ã‚Â´ÃƒÂ Ã‚Â¯Ã‚Â)</option>
+                                    <option value="hi" data-i18n="lang_hi">Hindi (ÃƒÂ Ã‚Â¤Ã‚Â¹ÃƒÂ Ã‚Â¤Ã‚Â¿ÃƒÂ Ã‚Â¤Ã‚Â¨ÃƒÂ Ã‚Â¥Ã‚ÂÃƒÂ Ã‚Â¤Ã‚Â¦ÃƒÂ Ã‚Â¥Ã¢â€šÂ¬)</option>
+                                    <option value="ml" data-i18n="lang_ml">Malayalam (ÃƒÂ Ã‚Â´Ã‚Â®ÃƒÂ Ã‚Â´Ã‚Â²ÃƒÂ Ã‚Â´Ã‚Â¯ÃƒÂ Ã‚Â´Ã‚Â¾ÃƒÂ Ã‚Â´Ã‚Â³ÃƒÂ Ã‚Â´Ã¢â‚¬Å¡)</option>
+                                    <option value="kn" data-i18n="lang_kn">Kannada (ÃƒÂ Ã‚Â²Ã¢â‚¬Â¢ÃƒÂ Ã‚Â²Ã‚Â¨ÃƒÂ Ã‚Â³Ã‚ÂÃƒÂ Ã‚Â²Ã‚Â¨ÃƒÂ Ã‚Â²Ã‚Â¡)</option>
+                                    <option value="te" data-i18n="lang_te">Telugu (ÃƒÂ Ã‚Â°Ã‚Â¤ÃƒÂ Ã‚Â±Ã¢â‚¬Â ÃƒÂ Ã‚Â°Ã‚Â²ÃƒÂ Ã‚Â±Ã‚ÂÃƒÂ Ã‚Â°Ã¢â‚¬â€ÃƒÂ Ã‚Â±Ã‚Â)</option>
+                                    <option value="mr" data-i18n="lang_mr">Marathi (ÃƒÂ Ã‚Â¤Ã‚Â®ÃƒÂ Ã‚Â¤Ã‚Â°ÃƒÂ Ã‚Â¤Ã‚Â¾ÃƒÂ Ã‚Â¤Ã‚Â ÃƒÂ Ã‚Â¥Ã¢â€šÂ¬)</option>
+                                    <option value="gu" data-i18n="lang_gu">Gujarati (ÃƒÂ Ã‚ÂªÃ¢â‚¬â€ÃƒÂ Ã‚Â«Ã‚ÂÃƒÂ Ã‚ÂªÃ…â€œÃƒÂ Ã‚ÂªÃ‚Â°ÃƒÂ Ã‚ÂªÃ‚Â¾ÃƒÂ Ã‚ÂªÃ‚Â¤ÃƒÂ Ã‚Â«Ã¢â€šÂ¬)</option>
+                                    <option value="bn" data-i18n="lang_bn">Bengali (ÃƒÂ Ã‚Â¦Ã‚Â¬ÃƒÂ Ã‚Â¦Ã‚Â¾ÃƒÂ Ã‚Â¦Ã¢â‚¬Å¡ÃƒÂ Ã‚Â¦Ã‚Â²ÃƒÂ Ã‚Â¦Ã‚Â¾)</option>
+                                    <option value="pa" data-i18n="lang_pa">Punjabi (ÃƒÂ Ã‚Â¨Ã‚ÂªÃƒÂ Ã‚Â©Ã‚Â°ÃƒÂ Ã‚Â¨Ã…â€œÃƒÂ Ã‚Â¨Ã‚Â¾ÃƒÂ Ã‚Â¨Ã‚Â¬ÃƒÂ Ã‚Â©Ã¢â€šÂ¬)</option>
+                                    <option value="ur" data-i18n="lang_ur">Urdu (ÃƒËœÃ‚Â§ÃƒËœÃ‚Â±ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ )</option>
+                                    <option value="or" data-i18n="lang_or">Odia (ÃƒÂ Ã‚Â¬Ã¢â‚¬Å“ÃƒÂ Ã‚Â¬Ã‚Â¡ÃƒÂ Ã‚Â¬Ã‚Â¼ÃƒÂ Ã‚Â¬Ã‚Â¿ÃƒÂ Ã‚Â¬Ã¢â‚¬Â )</option>
+                                    <option value="as" data-i18n="lang_as">Assamese (ÃƒÂ Ã‚Â¦Ã¢â‚¬Â¦ÃƒÂ Ã‚Â¦Ã‚Â¸ÃƒÂ Ã‚Â¦Ã‚Â®ÃƒÂ Ã‚Â§Ã¢â€šÂ¬ÃƒÂ Ã‚Â¦Ã‚Â¯ÃƒÂ Ã‚Â¦Ã‚Â¼ÃƒÂ Ã‚Â¦Ã‚Â¾)</option>
+                                </select>
+                            </div>
+
+                            <div class="settings-row">
+                                <div class="settings-info">
+                                    <label id="label-settings-notif">
+                                        <span class="material-icons-outlined">notifications</span> <span data-i18n="settings_notif">Enable Notifications</span>
+                                    </label>
+                                    <span class="settings-desc" data-i18n="settings_desc_notif">Receive real-time push alerts and status changes</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settings-notif-toggle" checked>
+                                    <span class="settings-slider round"></span>
+                                </label>
+                            </div>
+
+                            <div class="settings-row">
+                                <div class="settings-info">
+                                    <label id="label-settings-sound">
+                                        <span class="material-icons-outlined">volume_up</span> <span data-i18n="settings_sound">Enable Sound Effects</span>
+                                    </label>
+                                    <span class="settings-desc" data-i18n="settings_desc_sound">Play audio feedback for actions and achievements</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settings-sound-toggle" checked>
+                                    <span class="settings-slider round"></span>
+                                </label>
+                            </div>
+
+                            <div class="settings-row">
+                                <div class="settings-info">
+                                    <label id="label-settings-loc">
+                                        <span class="material-icons-outlined">my_location</span> <span data-i18n="settings_location">Enable Auto-Location</span>
+                                    </label>
+                                    <span class="settings-desc" data-i18n="settings_desc_loc">Auto-fill your location when filing a new grievance</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settings-loc-toggle" checked>
+                                    <span class="settings-slider round"></span>
+                                </label>
+                            </div>
+
+                            <div class="settings-actions">
+                                <button id="btn-reset-settings" class="btn-secondary" data-i18n="btn_reset_settings">Reset to Default</button>
+                                <button id="btn-save-settings" class="btn-primary glow-btn" data-i18n="btn_save_settings">Save Preferences</button>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= WORKER DASHBOARD ================= -->
+        <section id="sec-worker" class="page-section hidden">
+            <div class="dashboard-layout">
+                <aside class="sidebar glass-panel">
+                    <nav>
+                        <button class="nav-item active" data-target="worker-tasks">
+                            <span class="material-icons-outlined">assignment</span> <span data-i18n="worker_nav_tasks">My Tasks</span>
+                        </button>
+                        <button class="nav-item" data-target="worker-archive">
+                            <span class="material-icons-outlined">inventory_2</span> <span data-i18n="worker_nav_archive">Archive</span>
+                        </button>
+                        <button class="nav-item" data-target="worker-coins">
+                            <span class="material-icons-outlined">monetization_on</span> <span data-i18n="worker_nav_coins">My Coins</span>
+                        </button>
+                        <button class="nav-item" data-target="worker-profile">
+                            <span class="material-icons-outlined">manage_accounts</span> <span data-i18n="worker_nav_profile">Profile</span>
+                        </button>
+                        <button class="nav-item" data-target="user-settings">
+                            <span class="material-icons-outlined">settings</span> <span data-i18n="admin_nav_settings">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+                <div class="main-content">
+                    <div id="worker-tasks" class="view-panel active">
+                        <h2>Assigned Tasks</h2>
+                        <div class="admin-controls" style="margin-bottom: 24px;">
+                            <div class="glass-panel" style="padding: 20px;">
+                                <div class="progress-stats">
+                                    <span>Task Completion Progress</span>
+                                    <span id="worker-progress-percent">0%</span>
+                                </div>
+                                <div class="progress-container">
+                                    <div id="worker-progress-fill" class="progress-fill"></div>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 10px;">
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <span class="stat-value text-accent" id="worker-stat-completed" style="font-size:1.5rem;">0</span>
+                                        <span class="text-muted">Tasks Completed</span>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <span class="stat-value text-primary" id="worker-stat-total" style="font-size:1.5rem;">0</span>
+                                        <span class="text-muted" style="display:block;">Assigned</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 24px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <h3 style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                                    <span class="material-icons-outlined text-accent">map</span> 
+                                    Assigned Area Map
+                                </h3>
+                                <select id="worker-map-filter" class="glass-select" style="padding: 6px 12px; font-size: 0.85rem;" onchange="initWorkerMap()">
+                                    <option value="All">All Active Tasks</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="In Progress">In Progress</option>
+                                </select>
+                            </div>
+                            <div id="worker-heatmap" style="height: 350px; width: 100%; border-radius: 12px; z-index: 1; border: 1px solid var(--border); box-shadow: inset 0 0 20px rgba(0,0,0,0.5);"></div>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Markers represent your assigned tasks. Yellow = Pending, Blue = In Progress.</p>
+                        </div>
+
+                        <div id="worker-tasks-grid" class="cards-grid"></div>
+                    </div>
+
+                    <!-- Worker Map View -->
+                    <div id="worker-map" class="view-panel hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+                            <h2>Complaint Location Map</h2>
+                            <select id="worker-map-filter" class="glass-select" style="padding: 6px 12px; font-size: 0.85rem;">
+                                <option value="All">All My Tasks</option>
+                                <option value="In Progress">Pending/In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                        <div id="worker-heatmap" style="height: 500px; width: 100%; border-radius: 12px; border: 1px solid var(--border);"></div>
+                    </div>
+
+                    <!-- Worker Archive View -->
+                    <div id="worker-archive" class="view-panel hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+                            <h2>Resolved History</h2>
+                            <button class="btn-secondary" id="btn-refresh-archive" style="padding: 8px 16px;"><span class="material-icons-outlined">refresh</span> Refresh</button>
+                        </div>
+                        <div id="worker-archive-grid" class="cards-grid"></div>
+                    </div>
+                    <!-- Worker Coins View -->
+                    <div id="worker-coins" class="view-panel hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+                            <h2>My Coins & Performance</h2>
+                            <div style="display: flex; gap: 8px;">
+                                <div class="glass-panel" style="padding: 6px 12px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--border);">
+                                    <span class="material-icons-outlined text-accent" style="font-size: 18px;">monetization_on</span>
+                                    <span id="worker-coins-balance-badge" style="font-weight: bold; color: var(--accent);">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coins Overview Card -->
+                        <div class="glass-panel" style="padding: 24px; margin-bottom: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; background: linear-gradient(135deg, rgba(6, 182, 212, 0.05) 0%, rgba(251, 191, 36, 0.05) 100%);">
+                            <div style="font-size: 4rem; margin-bottom: 8px; animation: bounce 2s infinite;">&#129689;</div>
+                            <h3 style="margin-bottom: 4px; font-size: 1.1rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 1px;">Total Balance</h3>
+                            <div id="worker-coins-balance-large" style="font-size: 3rem; font-weight: 800; color: var(--accent); margin-bottom: 12px; font-family: 'Outfit', sans-serif;">0</div>
+                            
+                            <div id="worker-coins-badge-container" class="glass-panel" style="padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; border-color: var(--border);">
+                                <span class="material-icons-outlined" style="font-size: 20px; color: #cd7f32;">military_tech</span>
+                                <span id="worker-coins-badge-text" style="font-weight: 700; font-size: 0.9rem;">Bronze Rank</span>
+                            </div>
+
+                            <!-- XP Progress -->
+                            <div style="width: 100%; max-width: 500px; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+                                <div style="display:flex; justify-content:space-between; font-size: 0.85rem; margin-bottom: 8px;">
+                                    <span id="worker-coins-progress-text">Progress to Next Rank</span>
+                                    <span id="worker-coins-progress-pct" class="text-warning">0%</span>
+                                </div>
+                                <div class="progress-container" style="height: 12px; margin: 0; background: rgba(255,255,255,0.05);">
+                                    <div id="worker-coins-progress-fill" class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #fbbf24, #f59e0b);"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transactions History -->
+                        <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                            <span class="material-icons-outlined text-primary">history</span> Transaction History
+                        </h3>
+                        <div class="glass-panel" style="padding: 0; overflow: hidden; border: 1px solid var(--border);">
+                            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                                <thead style="background: rgba(255,255,255,0.05);">
+                                    <tr>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Date & Time</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Transaction Type</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Amount</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="worker-coins-transactions-body">
+                                    <!-- Dynamic rows -->
+                                    <tr><td colspan="4" style="padding:24px; text-align:center;" class="text-muted">No transactions recorded yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Worker Profile View -->
+                    <div id="worker-profile" class="view-panel hidden">
+                        <h2>Worker Profile</h2>
+                        <div class="form-card glass-panel">
+                            <form id="worker-profile-form">
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">badge</span>
+                                    <input type="text" id="worker-profile-name" placeholder="Full Name" required disabled>
+                                </div>
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">email</span>
+                                    <input type="email" id="worker-profile-email" placeholder="Email Address" required disabled>
+                                </div>
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">phone</span>
+                                    <input type="tel" id="worker-profile-phone" placeholder="Phone Number" required disabled>
+                                </div>
+                                <div style="display:flex; gap:16px;">
+                                    <div class="input-group" style="flex:1;">
+                                        <span class="material-icons-outlined">map</span>
+                                        <select id="worker-profile-state" class="glass-select full-width" style="background:transparent; border:none; padding:14px 0;" required disabled>
+                                            <option value="" disabled selected>Select State</option>
+                                            <option value="Andhra Pradesh">Andhra Pradesh</option>
+                                            <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                                            <option value="Assam">Assam</option>
+                                            <option value="Bihar">Bihar</option>
+                                            <option value="Chhattisgarh">Chhattisgarh</option>
+                                            <option value="Goa">Goa</option>
+                                            <option value="Gujarat">Gujarat</option>
+                                            <option value="Haryana">Haryana</option>
+                                            <option value="Himachal Pradesh">Himachal Pradesh</option>
+                                            <option value="Jharkhand">Jharkhand</option>
+                                            <option value="Karnataka">Karnataka</option>
+                                            <option value="Kerala">Kerala</option>
+                                            <option value="Madhya Pradesh">Madhya Pradesh</option>
+                                            <option value="Maharashtra">Maharashtra</option>
+                                            <option value="Manipur">Manipur</option>
+                                            <option value="Meghalaya">Meghalaya</option>
+                                            <option value="Mizoram">Mizoram</option>
+                                            <option value="Nagaland">Nagaland</option>
+                                            <option value="Odisha">Odisha</option>
+                                            <option value="Punjab">Punjab</option>
+                                            <option value="Rajasthan">Rajasthan</option>
+                                            <option value="Sikkim">Sikkim</option>
+                                            <option value="Tamil Nadu">Tamil Nadu</option>
+                                            <option value="Telangana">Telangana</option>
+                                            <option value="Tripura">Tripura</option>
+                                            <option value="Uttar Pradesh">Uttar Pradesh</option>
+                                            <option value="Uttarakhand">Uttarakhand</option>
+                                            <option value="West Bengal">West Bengal</option>
+                                            <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                                            <option value="Chandigarh">Chandigarh</option>
+                                            <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli</option>
+                                            <option value="Delhi">Delhi</option>
+                                            <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                                            <option value="Ladakh">Ladakh</option>
+                                            <option value="Lakshadweep">Lakshadweep</option>
+                                            <option value="Puducherry">Puducherry</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group" style="flex:1;">
+                                        <span class="material-icons-outlined">pin_drop</span>
+                                        <input type="text" id="worker-profile-pincode" placeholder="Pincode" required disabled>
+                                    </div>
+                                </div>
+                                <div class="input-group" style="justify-content: flex-start; gap: 16px; padding: 14px 16px;">
+                                    <span class="material-icons-outlined">wc</span>
+                                    <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                        <input type="radio" name="worker-profile-gender" value="Male" required style="width:16px; height:16px; accent-color:var(--primary);" disabled> Male
+                                    </label>
+                                    <label style="color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                        <input type="radio" name="worker-profile-gender" value="Female" required style="width:16px; height:16px; accent-color:var(--primary);" disabled> Female
+                                    </label>
+                                </div>
+                                <div class="input-group">
+                                    <span class="material-icons-outlined">location_on</span>
+                                    <input type="text" id="worker-profile-address" placeholder="Full Address" required disabled>
+                                </div>
+                                
+                                <div style="display:flex; gap:16px; margin-top:16px;">
+                                    <button type="button" id="btn-edit-worker-profile" class="btn-secondary full-width">Edit Profile</button>
+                                    <button type="submit" id="btn-save-worker-profile" class="btn-primary glow-btn full-width hidden">Save Profile</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ADMIN DASHBOARD ================= -->
+        <section id="sec-admin" class="page-section hidden">
+            <div class="dashboard-layout">
+                <aside class="sidebar glass-panel">
+                    <nav>
+                        <button class="nav-item active" data-target="admin-overview">
+                            <span class="material-icons-outlined">dashboard</span> <span data-i18n="admin_nav_overview">Overview</span>
+                        </button>
+
+                        <button class="nav-item" data-target="admin-archive">
+                            <span class="material-icons-outlined">folder</span> <span data-i18n="admin_nav_archive">Archive</span>
+                        </button>
+
+                        <button class="nav-item" data-target="admin-leaderboard">
+                            <span class="material-icons-outlined">leaderboard</span> <span data-i18n="admin_nav_leaderboard">Leaderboard</span>
+                        </button>
+                        <button class="nav-item" data-target="admin-analytics">
+                            <span class="material-icons-outlined">analytics</span> <span data-i18n="admin_nav_analytics">Analytics</span>
+                        </button>
+                        <button class="nav-item" data-target="admin-feedback">
+                            <span class="material-icons-outlined">feedback</span> <span data-i18n="admin_nav_feedback">Feedback & Ratings</span>
+                        </button>
+                        <button class="nav-item" data-target="admin-map-dashboard">
+                            <span class="material-icons-outlined">map</span> <span data-i18n="admin_nav_map">Map Dashboard</span>
+                        </button>
+                        <button class="nav-item" data-target="admin-queries">
+                            <span class="material-icons-outlined">contact_support</span> <span data-i18n="admin_nav_queries">Contact Queries</span>
+                        </button>
+                        <button class="nav-item" data-target="user-settings">
+                            <span class="material-icons-outlined">settings</span> <span data-i18n="admin_nav_settings">Settings</span>
+                        </button>
+                    </nav>
+                </aside>
+
+                <div class="main-content">
+
+                    <!-- Admin Overview -->
+                    <div id="admin-overview" class="view-panel active">
+                        <h2 id="admin-dashboard-title">Overview</h2>
+                        <div class="admin-header glass-panel">
+                            <div class="stats-grid">
+                                <div class="stat-card clickable-stat" data-status="All" style="cursor:pointer;">
+                                    <span class="stat-value" id="stat-total">0</span>
+                                    <span class="stat-label" id="admin_stat_total">Total</span>
+                                </div>
+                                <div class="stat-card clickable-stat" data-status="Pending" style="cursor:pointer;">
+                                    <span class="stat-value text-warning" id="stat-pending">0</span>
+                                    <span class="stat-label" id="admin_stat_pending">Pending</span>
+                                </div>
+                                <div class="stat-card clickable-stat" data-status="In Progress" style="cursor:pointer;">
+                                    <span class="stat-value text-primary" id="stat-inprogress">0</span>
+                                    <span class="stat-label" id="admin_stat_inprogress">In Progress</span>
+                                </div>
+                                <div class="stat-card clickable-stat" data-status="Resolved" style="cursor:pointer;">
+                                    <span class="stat-value text-success" id="stat-resolved">0</span>
+                                    <span class="stat-label" id="admin_stat_resolved">Resolved</span>
+                                </div>
+                                <div class="stat-card clickable-stat pulse-danger" data-status="Critical" style="cursor:pointer;">
+                                    <span class="stat-value text-danger" id="stat-critical">0</span>
+                                    <span class="stat-label" id="admin_stat_critical">Critical</span>
+                                </div>
+                                <div class="stat-card clickable-stat" data-status="Delayed" style="cursor:pointer; border-color: rgba(239, 68, 68, 0.3);">
+                                    <span class="stat-value text-danger" id="stat-delayed" style="color: #ef4444;">0</span>
+                                    <span class="stat-label" id="admin_stat_delayed" style="color: #ef4444; font-weight: bold;">Delayed (>3 Days)</span>
+                                </div>
+                                <div class="stat-card" style="cursor:pointer;">
+                                    <span class="stat-value" id="stat-total-users">0</span>
+                                    <span class="stat-label" id="admin_stat_total_users">Total Users</span>
+                                </div>
+                                <div class="stat-card" style="cursor:pointer;">
+                                    <span class="stat-value" id="stat-total-workers">0</span>
+                                    <span class="stat-label" id="admin_stat_total_workers">Total Workers</span>
+                                </div>
+                            </div>
+
+
+                            
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 350px; gap: 24px; margin-top: 24px;">
+                            <div class="overview-left-col">
+                                <!-- Recent Complaints Table -->
+                                <div class="glass-panel" style="padding: 20px; margin-bottom: 24px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                        <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                                            <span class="material-icons-outlined text-primary">list_alt</span>
+                                            Recent Complaints
+                                        </h3>
+                                        <button class="btn-secondary" style="font-size: 0.8rem; padding: 4px 12px;">View All</button>
+                                    </div>
+                                    <div style="overflow-x: auto;">
+                                        <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+                                            <thead>
+                                                <tr style="text-align: left; border-bottom: 1px solid var(--border);">
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Complaint</th>
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Department</th>
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Area</th>
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Priority</th>
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Worker</th>
+                                                    <th style="padding: 12px 8px; font-size: 0.85rem; color: var(--text-muted);">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="recent-complaints-table-body">
+                                                <!-- Dynamic rows -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="overview-right-col">
+                                <!-- Recent Activity Feed -->
+                                <div class="glass-panel" style="padding: 20px; height: 100%; display: flex; flex-direction: column;">
+                                    <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                                        <span class="material-icons-outlined text-accent">history</span>
+                                        Recent Activity
+                                    </h3>
+                                    <div id="activity-feed" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; max-height: 500px; padding-right: 8px;">
+                                        <!-- Dynamic activity items -->
+                                        <div class="text-muted" style="text-align: center; padding: 20px; font-size: 0.9rem;">No recent activity</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="admin-controls" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+
+                            <button id="btn-admin-refresh" class="btn-secondary"><span class="material-icons-outlined">refresh</span> Refresh</button>
+                        </div>
+
+                        <div id="admin-complaints-grid" class="cards-grid"></div>
+
+
+                    </div>
+
+
+                    <!-- Admin Archive -->
+                    <div id="admin-archive" class="view-panel hidden">
+                        <h2>Complaint Archive</h2>
+                        <p class="text-muted" style="margin-bottom: 16px;">Past complaints that have been Resolved or Rejected.</p>
+                        <div id="admin-archive-grid" class="cards-grid"></div>
+                    </div>
+
+
+
+                    <!-- Admin Leaderboard -->
+                    <div id="admin-leaderboard" class="view-panel hidden">
+                        <h2 id="leaderboard-title">Worker Leaderboard</h2>
+                        <p class="text-muted" style="margin-bottom: 24px;">Top performing workers ranked by resolution count and speed.</p>
+                        
+                        <!-- Top 3 Highlights -->
+                        <div id="leaderboard-top3" style="display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;">
+                            <!-- Dynamically populated overall top 3 cards -->
+                        </div>
+
+                        <!-- Search and Sorting Panel -->
+                        <div class="glass-panel" style="display: flex; gap: 16px; align-items: center; margin-bottom: 24px; padding: 12px 20px; flex-wrap: wrap; border-radius: 12px;">
+                            <div style="flex: 1; display: flex; align-items: center; gap: 10px; min-width: 200px;">
+                                <span class="material-icons-outlined text-muted">search</span>
+                                <input type="text" id="leaderboard-search" class="glass-input" placeholder="Search worker by name..." style="flex: 1; border: none; padding: 8px 0; background: transparent; outline: none; color: var(--text-main); font-size: 0.95rem;">
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="material-icons-outlined text-muted">sort</span>
+                                <select id="leaderboard-sort" class="glass-select" style="border: none; background: transparent; padding: 8px 0; color: var(--text-main); font-size: 0.95rem; outline: none;">
+                                    <option value="coins">Highest Coins</option>
+                                    <option value="completed">Most Completed</option>
+                                    <option value="rating">Best Rating</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Worker Personal Stats (Only shown for worker) -->
+                        <div id="worker-personal-performance" class="hidden" style="margin-bottom: 24px;">
+                             <div class="stats-grid">
+                                <div class="stat-card">
+                                    <span class="stat-value text-success" id="personal-resolved">0</span>
+                                    <span class="stat-label">Completed Works</span>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-value text-warning" id="personal-rating">0.0 Ã¢Ëœâ€¦</span>
+                                    <span class="stat-label">Average Rating</span>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-value text-accent" id="personal-coins">0</span>
+                                    <span class="stat-label">Total Coins</span>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-value" id="personal-rank" style="color: #fbbf24;">-</span>
+                                    <span class="stat-label">Current Rank</span>
+                                </div>
+                             </div>
+                        </div>
+                             
+
+                        
+                        <div class="glass-panel" style="padding: 0; overflow: hidden; border: 1px solid var(--border);">
+                            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                                <thead style="background: rgba(255,255,255,0.05);">
+                                    <tr>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Rank</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Worker Name</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Completed Works</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Completion %</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Coins</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Avg Rating</th>
+                                        <th style="padding: 16px; border-bottom: 1px solid var(--border);">Badge</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leaderboard-body">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Admin Feedback -->
+                    <div id="admin-feedback" class="view-panel hidden">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                            <h2 id="admin-feedback-title">User Ratings & Feedback</h2>
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <div class="glass-panel" style="padding: 4px 12px; display: flex; align-items: center; gap: 8px;">
+                                    <span class="material-icons-outlined text-muted">search</span>
+                                    <input type="text" id="admin-feedback-search" placeholder="Search..." style="border: none; background: transparent; color: var(--text-main); outline: none; width: 200px;">
+                                </div>
+                                <select id="admin-feedback-filter" class="glass-select" style="padding: 8px 16px;">
+                                    <option value="All">All Items</option>
+                                    <option value="Ratings">Worker Ratings</option>
+                                    <option value="Contacts">General Contacts</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="admin-feedback-grid" class="cards-grid">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Admin Queries -->
+                    <div id="admin-queries" class="view-panel hidden">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                            <h2>Contact Queries Management</h2>
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <div class="glass-panel" style="padding: 4px 12px; display: flex; align-items: center; gap: 8px;">
+                                    <span class="material-icons-outlined text-muted">search</span>
+                                    <input type="text" id="admin-queries-search" placeholder="Search..." style="border: none; background: transparent; color: var(--text-main); outline: none; width: 200px;">
+                                </div>
+                                <select id="admin-queries-filter" class="glass-select" style="padding: 8px 16px;">
+                                    <option value="All">All Queries</option>
+                                    <option value="Unanswered">Unanswered</option>
+                                    <option value="Resolved">Resolved</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="admin-queries-grid" class="cards-grid">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Admin Map Dashboard -->
+                    <div id="admin-map-dashboard" class="view-panel hidden">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                            <h2>Complaint Map Dashboard</h2>
+                        </div>
+                        <div id="admin-map-container" style="width: 100%; height: 600px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden;"></div>
+                    </div>
+
+                    <!-- Admin Analytics -->
+                    <div id="admin-analytics" class="view-panel hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:32px;">
+                            <div>
+                                <h2 style="margin-bottom: 4px;">System Analytics</h2>
+                                <p class="text-muted" style="font-size: 0.9rem;">Comprehensive overview of platform performance and trends.</p>
+                            </div>
+                            <div class="glass-panel" style="padding: 8px 16px; display: flex; gap: 16px; align-items: center;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 0.85rem; color: var(--text-muted);">Period:</span>
+                                    <select id="analytics-timeframe" class="glass-select" style="padding: 6px 12px; font-size: 0.85rem; border: none; background: rgba(255,255,255,0.05);">
+                                        <option value="today">Today</option>
+                                        <option value="weekly">Last 7 Days</option>
+                                        <option value="monthly">Last 30 Days</option>
+                                    </select>
+                                </div>
+                                <button id="btn-export-analytics" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem; border-radius: 8px;">
+                                    <span class="material-icons-outlined" style="font-size: 18px;">download</span> Export PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Top Stats Cards -->
+                        <div class="stats-grid" style="margin-bottom: 32px;">
+                        </div>
+
+                        <!-- Charts Section -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px;">
+                            <div class="analytics-chart-container">
+                                <div class="chart-header">
+                                    <div class="chart-title">
+                                        <span class="material-icons-outlined">bar_chart</span>
+                                        Department Distribution
+                                    </div>
+                                </div>
+                                <div style="height: 300px;">
+                                    <canvas id="chart-dept-distribution"></canvas>
+                                </div>
+                            </div>
+                            
+                            <div class="analytics-chart-container">
+                                <div class="chart-header">
+                                    <div class="chart-title">
+                                        <span class="material-icons-outlined">bar_chart</span>
+                                        Number of Complaints
+                                    </div>
+                                </div>
+                                <div style="height: 300px;">
+                                    <canvas id="chart-monthly-trends"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="analytics-chart-container">
+                                <div class="chart-header">
+                                    <div class="chart-title">
+                                        <span class="material-icons-outlined">pie_chart</span>
+                                        Resolution Status
+                                    </div>
+                                </div>
+                                <div style="height: 300px; display: flex; justify-content: center;">
+                                    <canvas id="chart-status-pie"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="analytics-chart-container">
+                                <div class="chart-header">
+                                    <div class="chart-title">
+                                        <span class="material-icons-outlined">groups</span>
+                                        Worker Performance
+                                    </div>
+                                </div>
+                                <div id="analytics-worker-stats" style="display: flex; flex-direction: column; gap: 16px; max-height: 300px; overflow-y: auto; padding-right: 8px;">
+                                    <!-- Dynamic worker bars -->
+                                    <div class="text-muted" style="text-align: center; padding-top: 40px;">Loading performance data...</div>
+                                </div>
+                            </div>
+                            
+                            <div class="glass-panel chart-container">
+                                <div class="chart-header">
+                                    <div class="chart-title">
+                                        <span class="material-icons-outlined">domain</span>
+                                        Department Performance
+                                    </div>
+                                </div>
+                                <div id="analytics-dept-stats" style="display: flex; flex-direction: column; gap: 16px; max-height: 300px; overflow-y: auto; padding-right: 8px;">
+                                    <div class="text-muted" style="text-align: center; padding-top: 40px;">Loading performance data...</div>
+                                </div>
+                            </div>
+                    </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal for Admin Complaint Details -->
+    <div id="admin-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel">
+            <button id="close-modal" class="btn-icon close-btn"><span
+                    class="material-icons-outlined">close</span></button>
+            <h2 id="modal-title">Complaint Details</h2>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h3>User Info</h3>
+                    <p id="modal-user"></p>
+                    <p id="modal-user-details" class="text-muted" style="font-size: 0.85rem; margin-top: 6px;"></p>
+                </div>
+                <div class="modal-section">
+                    <h3>Description</h3>
+                    <p id="modal-desc"></p>
+                    <div id="modal-photo-container" style="margin-top: 10px; display: none;">
+                        <img id="modal-user-photo" src="" style="max-width: 100%; border-radius: 8px;">
+                    </div>
+                </div>
+                <div class="modal-section">
+                    <h3>Location</h3>
+                    <p id="modal-location" class="text-muted"></p>
+                    <div id="modal-map" style="width: 100%; height: 200px; border-radius: 8px; margin-top: 10px; display: none; z-index: 1;"></div>
+                </div>
+                <div class="modal-section ai-analysis-box">
+                    <h3><span class="material-icons-outlined">psychology</span> AI Analysis</h3>
+                    <div class="ai-tags">
+                        <span class="badge" id="modal-dept"></span>
+                        <span class="badge" id="modal-urgency"></span>
+                    </div>
+                </div>
+                <div class="modal-section">
+                    <h3>SLA Timer</h3>
+                    <p id="modal-sla" class="text-warning"></p>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Update Status</h3>
+                    <select id="modal-status-update" class="glass-select full-width">
+                        <option value="Pending">Pending</option>
+                        <option value="Assigned">Assigned</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="modal-section">
+                    <h3>Chat with User</h3>
+                    <div id="admin-chat-box" class="chat-box glass-panel" style="height: 200px; overflow-y: auto; margin-bottom: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="admin-chat-input" class="glass-input full-width" placeholder="Type a message to the user...">
+                        <button id="btn-admin-send-chat" class="btn-primary" style="padding: 0 16px;"><span class="material-icons-outlined">send</span></button>
+                    </div>
+                </div>
+                <div class="modal-section">
+                    <h3>Attach Photo Reply (For User)</h3>
+                    <input type="file" id="modal-admin-photo" accept="image/*" class="glass-input full-width" style="padding: 10px;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-save-status" class="btn-primary glow-btn full-width">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for User Chat -->
+    <div id="user-chat-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 500px;">
+            <button id="close-user-chat" class="btn-icon close-btn"><span class="material-icons-outlined">close</span></button>
+            <h2>Chat with Admin</h2>
+            <p id="chat-complaint-id" class="text-muted" style="margin-bottom: 16px; font-size: 0.9rem;"></p>
+            <div class="modal-body" style="padding: 0;">
+                <div id="user-chat-box" class="chat-box glass-panel" style="height: 300px; overflow-y: auto; margin-bottom: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="user-chat-input" class="glass-input full-width" placeholder="Type your message here...">
+                    <button id="btn-user-send-chat" class="btn-primary" style="padding: 0 16px;"><span class="material-icons-outlined">send</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Query Chat -->
+    <div id="query-chat-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 500px;">
+            <button id="close-query-chat" class="btn-icon close-btn"><span class="material-icons-outlined">close</span></button>
+            <h2 id="query-chat-title">Query Chat</h2>
+            <p id="chat-query-id" class="text-muted" style="margin-bottom: 16px; font-size: 0.9rem;"></p>
+            <div class="modal-body" style="padding: 0;">
+                <div id="query-chat-box" class="chat-box glass-panel" style="height: 300px; overflow-y: auto; margin-bottom: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="query-chat-input" class="glass-input full-width" placeholder="Type your message here...">
+                    <button id="btn-query-send-chat" class="btn-primary" style="padding: 0 16px;"><span class="material-icons-outlined">send</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mini Map Modal -->
+    <div id="mini-map-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 600px; padding: 0; overflow: hidden;">
+            <div class="chatbot-header" style="padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05);">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="material-icons-outlined text-primary">location_on</span>
+                    <h3 style="margin: 0; font-size: 1.1rem;">Location Preview</h3>
+                </div>
+                <button id="close-mini-map" class="btn-icon"><span class="material-icons-outlined">close</span></button>
+            </div>
+            <div id="mini-map-container" style="height: 400px; width: 100%; z-index: 1;"></div>
+        </div>
+    </div>
+
+
+    <!-- AI Chatbot FAB -->
+    <button id="chatbot-fab" class="chatbot-fab hidden" title="AI Assistant">
+        <span class="material-icons-outlined">smart_toy</span>
+    </button>
+
+    <!-- Reopen Modal -->
+
+
+    <!-- AI Chatbot Modal -->
+    <div id="chatbot-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel" style="max-width: 400px; padding: 0; display: flex; flex-direction: column;">
+            <div class="chatbot-header" style="padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05);">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="material-icons-outlined text-primary">smart_toy</span>
+                    <h3 style="margin: 0; font-size: 1.1rem;">Aura AI Assistant</h3>
+                </div>
+                <button id="close-chatbot-modal" class="btn-icon"><span class="material-icons-outlined">close</span></button>
+            </div>
+            
+            <div id="chatbot-messages" style="height: 350px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: rgba(0,0,0,0.1);">
+                <div class="chat-msg ai" style="align-self: flex-start; background: var(--glass-bg); padding: 10px 14px; border-radius: 12px; border-bottom-left-radius: 2px; max-width: 85%; font-size: 0.9rem; border: 1px solid var(--border);">
+                    This is an AI Chatbot that helps you enter a complaint. Upload a photo of the issue, and I'll analyze it to draft a complaint for you automatically.
+                </div>
+            </div>
+
+            <div class="chatbot-footer" style="padding: 16px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.05);">
+                <div id="chatbot-upload-section" style="display: flex; gap: 10px; flex-direction: column;">
+                    <select id="chatbot-department-select" class="glass-select full-width">
+                        <option value="" disabled selected>Select Department First</option>
+                        <option value="Public Department">Public Department</option>
+                        <option value="Water Department">Water Department</option>
+                        <option value="Electricity Department">Electricity Department</option>
+                        <option value="Municipal Department">Municipal Department</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <label class="btn-primary glow-btn full-width" style="cursor: pointer; display: flex; justify-content: center; align-items: center; padding: 12px;">
+                        <span class="material-icons-outlined">add_a_photo</span>
+                        <span style="margin-left: 8px;">Upload Photo</span>
+                        <input type="file" id="chatbot-file-input" accept="image/*" hidden>
+                    </label>
+                </div>
+                
+                <div id="chatbot-action-section" class="hidden" style="display: flex; gap: 10px; flex-direction: column;">
+                    <button id="btn-chatbot-approve" class="btn-primary glow-btn full-width" style="background: var(--success); box-shadow: 0 0 15px rgba(34, 197, 94, 0.4); border-color: var(--success);">
+                        <span class="material-icons-outlined">check_circle</span> Approve & Submit
+                    </button>
+                    <button id="btn-chatbot-retry" class="btn-secondary full-width">
+                        <span class="material-icons-outlined">refresh</span> Retry / Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Worker Profile Modal -->
+    <div id="worker-profile-modal" class="modal-overlay hidden">
+        <div class="glass-panel modal-content" style="max-width: 600px;">
+            <button class="btn-icon close-btn" id="close-worker-profile"><span class="material-icons-outlined">close</span></button>
+            <div style="text-align: center; margin-bottom: 24px;">
+                <div id="wp-avatar" style="width: 100px; height: 100px; border-radius: 50%; background: var(--primary-glow); display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; color: var(--primary); margin: 0 auto 16px auto; border: 4px solid var(--border);">W</div>
+                <h2 id="wp-name" style="margin-bottom: 4px;">Worker Name</h2>
+                <span id="wp-badge" class="badge">ELITE WORKER</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 24px;">
+                <div class="glass-panel" style="padding: 12px; text-align: center; background: rgba(0,0,0,0.1);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Resolved</div>
+                    <div id="wp-resolved" style="font-size: 1.3rem; font-weight: bold; color: var(--success);">0</div>
+                </div>
+                <div class="glass-panel" style="padding: 12px; text-align: center; background: rgba(0,0,0,0.1);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Completion</div>
+                    <div id="wp-completion" style="font-size: 1.3rem; font-weight: bold; color: #06b6d4;">0%</div>
+                </div>
+                <div class="glass-panel" style="padding: 12px; text-align: center; background: rgba(0,0,0,0.1);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Avg. Rating</div>
+                    <div id="wp-rating" style="font-size: 1.3rem; font-weight: bold; color: #fbbf24;">0.0 ?</div>
+                </div>
+                <div class="glass-panel" style="padding: 12px; text-align: center; background: rgba(0,0,0,0.1);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Coins</div>
+                    <div id="wp-coins" style="font-size: 1.3rem; font-weight: bold; color: var(--accent);">0</div>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>Contact Information</h3>
+                <div class="glass-panel" style="padding: 16px; background: rgba(255,255,255,0.05);">
+                    <p style="margin-bottom: 8px;"><span class="material-icons-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 8px;">badge</span> <span id="wp-username">worker_id</span></p>
+                    <p style="margin-bottom: 8px;"><span class="material-icons-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 8px;">corporate_fare</span> <span id="wp-dept">Department</span></p>
+                    <p style="margin-bottom: 8px;"><span class="material-icons-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 8px;">call</span> <span id="wp-phone">+91 98765 43210</span></p>
+                    <p style="margin-bottom: 8px; color: #ef4444;"><span class="material-icons-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 8px;">report_problem</span> Warnings: <span id="wp-warnings">0</span></p>
+                    <p id="wp-banned-status" style="margin-bottom: 0; color: #ef4444; font-weight: bold; display: none;"><span class="material-icons-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 8px;">block</span> Account Suspended</p>
+                </div>
+            </div>
+
+            <div class="modal-section">
+                <h3>Performance Score</h3>
+                <div class="progress-stats">
+                    <span>Rank Progress</span>
+                    <span id="wp-score-text">Score: 0</span>
+                </div>
+                <div class="progress-container">
+                    <div id="wp-score-fill" class="progress-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Admin Management Controls -->
+            <div id="admin-worker-controls" class="modal-section hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
+                <h3>Admin Management Controls</h3>
+                <div class="glass-panel" style="padding: 12px; background: rgba(255, 255, 255, 0.05); margin-bottom: 12px; border: 1px solid var(--border);">
+                    <h4 style="margin: 0 0 8px 0; font-size: 0.9rem; color: var(--accent);">Adjust Coins</h4>
+                    <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                        <input type="number" id="admin-adjust-coins-val" class="glass-input" placeholder="Amount (e.g. 5000 or -2000)" style="flex: 1; font-size: 0.85rem; padding: 6px 10px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: #fff;">
+                        <button id="btn-admin-adjust-coins" class="btn-primary" style="padding: 6px 12px; font-size: 0.85rem; border:none; border-radius:4px; cursor: pointer; background: var(--primary);">Apply</button>
+                    </div>
+                    <input type="text" id="admin-adjust-coins-reason" class="glass-input full-width" placeholder="Reason for adjustment..." style="font-size: 0.8rem; padding: 6px 10px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: #fff;">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-admin-warn-worker" class="btn-warning" style="flex: 1; padding: 8px; font-size: 0.85rem; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--warning); color: #000;">
+                        <span class="material-icons-outlined" style="font-size: 16px;">report_problem</span> Warn Worker
+                    </button>
+                    <button id="btn-admin-ban-worker" class="btn-danger" style="flex: 1; padding: 8px; font-size: 0.85rem; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--danger); color: white;">
+                        <span class="material-icons-outlined" style="font-size: 16px;">block</span> Suspend Worker
+                    </button>
+                </div>
+            </div>       </div>
+        </div>
+    </div>
+
+    <!-- Full Screen Image Modal -->
+    <div id="fullscreen-image-modal" class="modal-overlay hidden" style="z-index: 2000; background: rgba(0, 0, 0, 0.9);">
+        <div class="modal-content glass-panel" style="max-width: 90vw; max-height: 90vh; padding: 0; display: flex; flex-direction: column; background: transparent; border: none; box-shadow: none;">
+            <div style="display: flex; justify-content: flex-end; padding: 10px;">
+                <button id="close-fullscreen-image" class="btn-icon" style="background: rgba(255,255,255,0.1); color: white;"><span class="material-icons-outlined">close</span></button>
+            </div>
+            <div style="flex: 1; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;">
+                <img id="fullscreen-image-view" src="" style="max-width: 100%; max-height: 80vh; object-fit: contain; transition: transform 0.3s ease; border-radius: 8px;">
+            </div>
+            <div style="display: flex; justify-content: center; gap: 16px; padding: 16px;">
+                <button id="btn-zoom-out" class="btn-secondary"><span class="material-icons-outlined">zoom_out</span></button>
+                <button id="btn-zoom-in" class="btn-secondary"><span class="material-icons-outlined">zoom_in</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Screen Loader -->
+    <div id="loader" class="loader-overlay hidden">
+        <div class="spinner-container">
+            <div class="glow-ring"></div>
+            <span class="material-icons-outlined pulsing-icon">hourglass_empty</span>
+        </div>
+        <h3 class="loader-text" id="loader-title">Processing...</h3>
+        <p class="loader-subtext" id="loader-subtext">Please wait while we submit your grievance.</p>
+    </div>
+
+    <!-- Penalty Confirmation Modal -->
+    <div id="penalty-confirm-modal" class="modal-overlay hidden" style="z-index: 3000;">
+        <div class="glass-panel modal-content" style="max-width: 400px; text-align: center; padding: 32px;">
+            <div style="font-size: 4rem; margin-bottom: 16px; color: var(--danger); animation: pulse 2s infinite;">&#9888;&#65039;</div>
+            <h2 style="color: var(--danger); margin-bottom: 12px; font-weight: 700;">DEDUCT COINS?</h2>
+            <p style="margin-bottom: 24px; font-size: 0.95rem; color: var(--text);">Are you sure you want to report this resolution delay and deduct <strong>2,000 coins</strong> from the worker?</p>
+            <div style="display: flex; gap: 12px;">
+                <button id="btn-penalty-cancel" class="btn-secondary" style="flex: 1; padding: 10px;">Cancel</button>
+                <button id="btn-penalty-confirm" class="btn-primary" style="flex: 1; padding: 10px; background: var(--danger); border-color: var(--danger);">Yes, Penalize</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Congratulatory Popup -->
+    <div id="congrats-modal" class="modal-overlay hidden" style="z-index: 4000;">
+        <div class="glass-panel modal-content" style="max-width: 400px; text-align: center; padding: 40px;">
+            <div style="font-size: 5rem; margin-bottom: 20px;">Ã°Å¸Å½â€°</div>
+            <h2 style="color: var(--success); margin-bottom: 12px;">OUTSTANDING!</h2>
+            <p id="congrats-text" style="margin-bottom: 24px;">You've just completed a task! Your performance score has increased.</p>
+            <div class="glass-panel" style="padding: 16px; margin-bottom: 24px; background: rgba(16, 185, 129, 0.1); border-color: var(--success);">
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">New Rank</div>
+                <div id="new-rank-name" style="font-size: 1.2rem; font-weight: bold; color: var(--success);">ELITE WORKER</div>
+            </div>
+            <button id="close-congrats" class="btn-primary full-width">Keep it Up!</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container"></div>
+
+    <script src="modules/settings/SettingsManager.js"></script>
+    <script src="app.js"></script>
+    <script src="modules/utils/utils.js"></script>
+    <script src="modules/settings/settings.js"></script>
+    <script src="modules/coins/coins.js"></script>
+    <script src="modules/leaderboard/leaderboard.js"></script>
+    <script src="modules/notifications/notifications.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('services-search');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    const query = e.target.value.toLowerCase();
+                    document.querySelectorAll('.service-row').forEach(row => {
+                        const text = row.textContent.toLowerCase();
+                        row.style.display = text.includes(query) ? '' : 'none';
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
+
+
+
+
+

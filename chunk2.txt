@@ -1,0 +1,113 @@
+﻿let chartTrends = null;
+let chartDept = null;
+let chartStatus = null;
+
+function renderAdvancedAnalytics() {
+    if (typeof Chart === 'undefined') return;
+    const timeframe = document.getElementById('analytics-timeframe') ? document.getElementById('analytics-timeframe').value : 'monthly';
+    const now = new Date();
+    
+    let filtered = complaints.filter(c => {
+        const cDate = new Date(c.timestamp);
+        if (timeframe === 'today') {
+            return cDate.toDateString() === now.toDateString();
+        } else if (timeframe === 'weekly') {
+            const weekAgo = new Date();
+            weekAgo.setDate(now.getDate() - 7);
+            return cDate >= weekAgo;
+        } else {
+            const monthAgo = new Date();
+            monthAgo.setMonth(now.getMonth() - 1);
+            return cDate >= monthAgo;
+        }
+    });
+
+    if (currentUser && currentUser.department && currentUser.department !== 'All') {
+        filtered = filtered.filter(c => c.department === currentUser.department);
+    }
+
+    const resolved = filtered.filter(c => c.status === 'Resolved');
+    let avgTime = 0;
+    if (resolved.length > 0) {
+        const times = resolved.map(c => {
+            const end = new Date(c.resolvedAt || c.timestamp);
+            const start = new Date(c.timestamp);
+            return (end - start) / (1000 * 60 * 60); 
+        });
+        avgTime = (times.reduce((a,b)=>a+b,0) / times.length).toFixed(1);
+    }
+    
+    const eff = filtered.length > 0 ? Math.round((resolved.length / filtered.length) * 100) : 0;
+    
+    if(document.getElementById('analytic-growth')) document.getElementById('analytic-growth').textContent = filtered.length; 
+    if(document.getElementById('analytic-avg-time')) document.getElementById('analytic-avg-time').textContent = avgTime + 'h';
+    if(document.getElementById('analytic-efficiency')) document.getElementById('analytic-efficiency').textContent = eff + '%';
+
+    const deptCounts = {};
+    filtered.forEach(c => { deptCounts[c.department] = (deptCounts[c.department] || 0) + 1; });
+    const deptCtx = document.getElementById('chart-dept-distribution');
+    if (deptCtx) {
+        if (chartDept) chartDept.destroy();
+        chartDept = new Chart(deptCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(deptCounts),
+                datasets: [{ label: 'Complaints', data: Object.values(deptCounts), backgroundColor: '#8b5cf6', borderRadius: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    const trendCtx = document.getElementById('chart-monthly-trends');
+    if (trendCtx) {
+        let labels = [];
+        let dataCounts = [];
+        if (timeframe === 'today') {
+            const hours = {};
+            for(let i=0; i<24; i++) hours[i] = 0;
+            filtered.forEach(c => { const h = new Date(c.timestamp).getHours(); hours[h]++; });
+            labels = Object.keys(hours).map(h => h + ':00');
+            dataCounts = Object.values(hours);
+        } else if (timeframe === 'weekly') {
+            const days = {};
+            for(let i=6; i>=0; i--) { const d = new Date(); d.setDate(now.getDate() - i); days[d.toDateString()] = 0; }
+            filtered.forEach(c => { const dStr = new Date(c.timestamp).toDateString(); if(days[dStr] !== undefined) days[dStr]++; });
+            labels = Object.keys(days).map(d => d.substring(0, 3) + ' ' + d.substring(8, 10));
+            dataCounts = Object.values(days);
+        } else {
+            const days = {};
+            for(let i=29; i>=0; i--) { const d = new Date(); d.setDate(now.getDate() - i); days[d.toDateString()] = 0; }
+            filtered.forEach(c => { const dStr = new Date(c.timestamp).toDateString(); if(days[dStr] !== undefined) days[dStr]++; });
+            labels = Object.keys(days).map(d => d.substring(4, 10));
+            dataCounts = Object.values(days);
+        }
+        if (chartTrends) chartTrends.destroy();
+        chartTrends = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{ label: 'Complaints', data: dataCounts, borderColor: '#06b6d4', backgroundColor: 'rgba(6, 182, 212, 0.1)', fill: true, tension: 0.4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    const statusCounts = { 'Pending/In Progress': 0, 'Resolved': 0, 'Rejected': 0 };
+    filtered.forEach(c => {
+        if(c.status === 'Resolved') statusCounts['Resolved']++;
+        else if(c.status === 'Rejected') statusCounts['Rejected']++;
+        else statusCounts['Pending/In Progress']++;
+    });
+    const pieCtx = document.getElementById('chart-status-pie');
+    if (pieCtx) {
+        if (chartStatus) chartStatus.destroy();
+        chartStatus = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(statusCounts),
+                datasets: [{ data: Object.values(statusCounts), backgroundColor: ['#f59e0b', '#10b981', '#ef4444'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+}
